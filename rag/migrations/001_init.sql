@@ -3,8 +3,9 @@ CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE IF NOT EXISTS documents (
   id          SERIAL PRIMARY KEY,
   file_name   TEXT NOT NULL UNIQUE,
-  insurer     TEXT NOT NULL,
-  product     TEXT NOT NULL,
+  course      TEXT NOT NULL,
+  lecture     TEXT NOT NULL,
+  title       TEXT NOT NULL,
   sha256      TEXT NOT NULL,
   ingested_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

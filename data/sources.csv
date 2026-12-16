@@ -1,1 +1,13 @@
-file_name,insurer,product,url,download_date
+file_name,course,lecture,title,source,added_date
+Lecture 1 Intro + ASM v6.pdf,ELEC473,1,Intro + ASM,"University course materials (private, not redistributed)",2026-12-17
+Lecture 2 ASM Implementation v2.pdf,ELEC473,2,ASM Implementation,"University course materials (private, not redistributed)",2026-12-17
+Lecture 2a Quadrature Encoders.pdf,ELEC473,2a,Quadrature Encoders,"University course materials (private, not redistributed)",2026-12-17
+Lecture 3-4 Structural Verilog v8.pdf,ELEC473,3-4,Structural Verilog,"University course materials (private, not redistributed)",2026-12-17
+Lecture 5 RTL-v3.pdf,ELEC473,5,RTL,"University course materials (private, not redistributed)",2026-12-17
+Lecture 6 Behavioural-v5.pdf,ELEC473,6,Behavioural,"University course materials (private, not redistributed)",2026-12-17
+Lecture 7 ASMs in Verilog-v6.pdf,ELEC473,7,ASMs in Verilog,"University course materials (private, not redistributed)",2026-12-17
+Lecture 8 Metastability-v4.pdf,ELEC473,8,Metastability,"University course materials (private, not redistributed)",2026-12-17
+Lecture 9 Loops in Verilog-v3.pdf,ELEC473,9,Loops in Verilog,"University course materials (private, not redistributed)",2026-12-17
+Lecture 10 Tasks+Tips-v2.pdf,ELEC473,10,Tasks+Tips,"University course materials (private, not redistributed)",2026-12-17
+Lecture 11 Logic Analysers-v2-1.pdf,ELEC473,11,Logic Analysers,"University course materials (private, not redistributed)",2026-12-17
+Lecture 12 ASMD-v4.pdf,ELEC473,12,ASMD,"University course materials (private, not redistributed)",2026-12-17

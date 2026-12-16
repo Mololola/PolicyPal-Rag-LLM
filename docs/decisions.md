@@ -7,3 +7,5 @@
 | 2026-12-16 | Embeddings: Ollama `nomic-embed-text` (768 dims) instead of OpenAI `text-embedding-3-small` (1536), kept permanently | Free; Anthropic has no embeddings API, so no OpenAI account is needed at all. Schema uses `vector(768)`. |
 | 2026-12-16 | Final model: `claude-haiku-5-5` for answers and judge | Cheapest current Claude model (USD 0.10 / 0.50 per MTok). Sonnet 5.5 is available in config if quality falls short. |
 | 2026-12-16 | `TEMPERATURE` is sent to Ollama only | Current Claude models return HTTP 400 for a non-default temperature. |
+| 2026-12-17 | Corpus: 12 ELEC473 Digital Systems Design lecture decks (588 slides) instead of 15–25 insurance policies | Owner's choice: own course material, so the golden set can be written from real subject knowledge. `insurer`/`product` columns become `course`/`lecture`/`title`; the `product` filter becomes a `lecture` filter. |
+| 2026-12-17 | Slides average ~65 tokens of text per page, so most pages fit in one chunk | 500-token chunks are an upper bound, not a target; expected ~550 chunks, above the 300 minimum. Diagrams (state charts, timing) carry no extractable text and will not be searchable. |
