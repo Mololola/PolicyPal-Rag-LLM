@@ -35,3 +35,24 @@ Cut-off measurement (best similarity per question, 12 course and 12 off-topic qu
 | Off-topic questions | 0.489 – 0.642 | Highest: "TCP handshake" 0.642, "train a neural network" 0.634 |
 
 The ranges overlap, so no threshold separates them. Chose `MIN_SIMILARITY = 0.57`: rejects clearly unrelated questions (France, World Cup, sourdough, movies) and keeps every course question; off-topic questions between 0.57 and 0.65 reach the model, and the refusal rule in the answer prompt (P3-2) must handle them. Re-tune with the golden set in P4-5.
+
+### Phase 3: Generation with citations (2026-12-17)
+
+| Task | DONE WHEN | Evidence |
+|---|---|---|
+| P3-1 `POST /ask` | curl returns the response shape | `{"question":"What is metastability?"}` → answer citing [1] = Lecture 8 slide 12 (chunk 374), `refused:false`, `input_tokens:998`, `output_tokens:52`, `latency_ms:29354` |
+| P3-2 Prompt v1 | File exists and is loaded by version | `prompts/answer_system_v1.md`, loaded as `answer_system_{PROMPT_VERSION}`; test checks the rules and refusal text reach the model |
+| P3-3 Generator | In-scope answer cites a real retrieved chunk | Every `[n]` maps to a retrieved chunk; numbers outside 1..k are removed and logged |
+| P3-4 Cost | `cost_usd` matches a hand calculation | Local model: 0. Haiku 5.5 calculation in `docs/eval-report.md` and `test_cost_matches_hand_calculation` |
+| P3-5 API tests | `pytest tests -q` passes | 17 passed (7 new in `tests/test_ask.py`) |
+
+Live run on the local model (qwen2.5:3b, CPU):
+
+| Question | Result | Latency |
+|---|---|---|
+| What is metastability? | Answer citing Lecture 8 slide 12 | 29.4 s |
+| What is the capital of France? | Refused by the retrieval cut-off, no model call | 2.1 s |
+| How does a quadrature encoder detect direction? (`lecture: "2a"`) | Answer citing Lecture 2a slide 5 | 13.8 s |
+| How does a TCP handshake work? | Passed the cut-off (0.64), refused by the model per prompt rule 4 | 19.0 s |
+
+Latency is far above the 6 s target because the model runs on a laptop CPU; measure it again after the switch to Anthropic.

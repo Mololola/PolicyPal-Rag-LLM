@@ -39,4 +39,4 @@ MAX_OUTPUT_TOKENS = 600
 # Only sent to Ollama: current Claude models reject non-default temperature with HTTP 400.
 TEMPERATURE = 0
 PROMPT_VERSION = "v1"
-REFUSAL_MESSAGE = "I can't find that in the policy documents I have access to."
+REFUSAL_MESSAGE = "I can't find that in the lecture slides I have access to."

@@ -8,4 +8,8 @@
 | 2026-12-16 | Final model: `claude-haiku-5-5` for answers and judge | Cheapest current Claude model (USD 0.10 / 0.50 per MTok). Sonnet 5.5 is available in config if quality falls short. |
 | 2026-12-16 | `TEMPERATURE` is sent to Ollama only | Current Claude models return HTTP 400 for a non-default temperature. |
 | 2026-12-17 | Corpus: 12 ELEC473 Digital Systems Design lecture decks (588 slides) instead of 15–25 insurance policies | Owner's choice: own course material, so the golden set can be written from real subject knowledge. `insurer`/`product` columns become `course`/`lecture`/`title`; the `product` filter becomes a `lecture` filter. |
+| 2026-12-17 | Refusal message: "I can't find that in the lecture slides I have access to." | The plan's wording mentioned policy documents. |
+| 2026-12-17 | Each citation also returns `passage` (the `[n]` in the answer) and `lecture` | Without the number, a client cannot tell which citation an `[n]` refers to. |
+| 2026-12-17 | LLM calls go through LangChain chat models (`rag/llm.py`), not the Anthropic SDK directly | One interface for Ollama now and Anthropic later; LangGraph (Phase 5) uses the same classes. |
+| 2026-12-17 | On Anthropic, thinking is disabled for answers | Haiku 5.5 thinks by default and thinking tokens count against the 600-token cap. Untested until the switch. |
 | 2026-12-17 | Slides average ~65 tokens of text per page, so most pages fit in one chunk | 500-token chunks are an upper bound, not a target; expected ~550 chunks, above the 300 minimum. Diagrams (state charts, timing) carry no extractable text and will not be searchable. |

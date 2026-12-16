@@ -1,13 +1,19 @@
+from collections.abc import Iterator
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import DateTime, ForeignKey, Text, create_engine, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship
 
 from rag.config import DATABASE_URL, EMBEDDING_DIM
 
 # The schema itself is created by rag/migrations/001_init.sql; these models only map onto it.
 engine = create_engine(DATABASE_URL)
+
+
+def get_session() -> Iterator[Session]:
+    with Session(engine) as session:
+        yield session
 
 
 class Base(DeclarativeBase):
