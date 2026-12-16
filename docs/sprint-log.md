@@ -17,3 +17,21 @@ Goal: ingest the corpus, then retrieval and generation with citations (Phases 1�
 Notes:
 - One chunk per slide: no slide reaches 500 tokens (max 318, mean 100), so the overlap never triggers on this corpus.
 - Sample search "What causes metastability…" returns Lecture 8 pages 15, 16, 18 (similarity 0.77–0.80). Similarities run high with nomic-embed-text, so `MIN_SIMILARITY = 0.30` will probably not reject anything; tune it in P2-2.
+
+### Phase 2: Retrieval (2026-12-17)
+
+| Task | DONE WHEN | Evidence |
+|---|---|---|
+| P2-1 Similarity search | 5 chunks for an in-scope question, one containing its key term | "What is metastability?" → 5 chunks, all Lecture 8 (pages 12, 14, 24, 19, 16; similarity 0.75–0.77), each containing "metastab…" |
+| P2-2 Out-of-scope | "What is the capital of France?" returns [] | 0 chunks (best similarity 0.54 < 0.57) |
+| P2-3 Lecture filter (replaces the product filter) | Filtered question returns only that lecture | `lecture="7"` → 5 chunks, all Lecture 7. `lecture="2a"` (only 8 chunks) → 5 chunks, thanks to `hnsw.iterative_scan` |
+| P2-4 Tests | `pytest tests/test_retriever.py -q` passes | 4 passed (ordering, top-k, cut-off, filter), against a separate `rag_test` database; whole suite 10 passed |
+
+Cut-off measurement (best similarity per question, 12 course and 12 off-topic questions):
+
+| Group | Range | Notes |
+|---|---|---|
+| Course questions | 0.608 – 0.868 | Lowest: "Moore vs Mealy machine" (covered in Lectures 1, 2, 7) |
+| Off-topic questions | 0.489 – 0.642 | Highest: "TCP handshake" 0.642, "train a neural network" 0.634 |
+
+The ranges overlap, so no threshold separates them. Chose `MIN_SIMILARITY = 0.57`: rejects clearly unrelated questions (France, World Cup, sourdough, movies) and keeps every course question; off-topic questions between 0.57 and 0.65 reach the model, and the refusal rule in the answer prompt (P3-2) must handle them. Re-tune with the golden set in P4-5.

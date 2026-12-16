@@ -32,7 +32,9 @@ PRICES_PER_MTOK = {
 CHUNK_TOKENS = 500
 CHUNK_OVERLAP_TOKENS = 75
 TOP_K = 5
-MIN_SIMILARITY = 0.30
+# nomic-embed-text scores unrelated text around 0.5–0.65, so the plan's 0.30 would reject nothing.
+# Measured 2026-12-17: course questions 0.61–0.87, off-topic 0.49–0.64. Re-tune in P4-5.
+MIN_SIMILARITY = 0.57
 MAX_OUTPUT_TOKENS = 600
 # Only sent to Ollama: current Claude models reject non-default temperature with HTTP 400.
 TEMPERATURE = 0
