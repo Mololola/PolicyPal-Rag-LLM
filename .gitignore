@@ -3,3 +3,5 @@
 data/raw/
 __pycache__/
 .pytest_cache/
+# per-case eval output contains answers and slide text
+evals/results/

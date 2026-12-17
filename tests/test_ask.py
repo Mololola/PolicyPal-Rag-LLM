@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessage
 
 from app.main import app
 from app.routers import ask
-from rag.config import REFUSAL_MESSAGE
+from rag.config import PROMPT_VERSION, REFUSAL_MESSAGE
 from rag.db import get_session
 from rag.llm import cost_usd
 from rag.retriever import RetrievedChunk
@@ -40,6 +40,7 @@ def ask_with(monkeypatch):
     def call(body: dict, chunks: list[RetrievedChunk], reply: str = ""):
         llm = FakeLLM(reply)
         monkeypatch.setattr(ask, "retrieve", lambda session, question, lecture: chunks)
+        monkeypatch.setattr(ask, "known_lectures", lambda session: ["2a", "8"])
         app.dependency_overrides = {get_session: no_session, ask.get_answer_model: lambda: llm}
         return TestClient(app).post("/ask", json=body), llm
 
@@ -53,9 +54,16 @@ def test_answer_with_citations(ask_with):
     assert response.status_code == 200
     assert body["refused"] is False
     assert [(c["passage"], c["chunk_id"], c["page"]) for c in body["citations"]] == [(1, 101, 12), (2, 102, 15)]
-    assert (body["input_tokens"], body["output_tokens"], body["prompt_version"]) == (1000, 50, "v1")
+    assert (body["input_tokens"], body["output_tokens"], body["prompt_version"]) == (1000, 50, PROMPT_VERSION)
     assert set(body) >= {"answer", "citations", "refused", "prompt_version", "model", "latency_ms",
                          "input_tokens", "output_tokens", "cost_usd"}
+
+
+def test_context_is_returned_only_when_asked(ask_with):
+    without, _ = ask_with({"question": "q"}, CHUNKS, "Answer [1].")
+    with_context, _ = ask_with({"question": "q", "include_context": True}, CHUNKS, "Answer [1].")
+    assert without.json()["context"] is None
+    assert [c["id"] for c in with_context.json()["context"]] == [101, 102]
 
 
 def test_system_prompt_is_loaded_from_the_versioned_file(ask_with):
@@ -82,6 +90,18 @@ def test_model_refusal_is_returned_exactly(ask_with):
 def test_missing_question_is_422(ask_with):
     response, _ = ask_with({"lecture": "8"}, CHUNKS)
     assert response.status_code == 422
+
+
+def test_unknown_lecture_is_422_listing_valid_lectures(ask_with):
+    response, llm = ask_with({"question": "q", "lecture": "string"}, CHUNKS, "Answer [1].")
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Unknown lecture 'string'. Valid lectures: 2a, 8"
+    assert llm.calls == []
+
+
+def test_known_lecture_is_answered(ask_with):
+    response, _ = ask_with({"question": "q", "lecture": "2a"}, CHUNKS, "Answer [1].")
+    assert response.status_code == 200 and response.json()["refused"] is False
 
 
 def test_citation_to_a_missing_passage_is_removed_and_logged(ask_with, caplog):

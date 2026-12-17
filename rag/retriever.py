@@ -1,3 +1,5 @@
+import re
+
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -25,6 +27,12 @@ FROM chunks c JOIN documents d ON d.id = c.document_id
 ORDER BY c.embedding <=> CAST(:q AS vector)
 LIMIT :k
 """
+
+
+def known_lectures(session: Session) -> list[str]:
+    """Lecture labels in the index, in natural order: 1, 2, 2a, 3-4, 5, ..., 12."""
+    lectures = session.scalars(text("SELECT DISTINCT lecture FROM documents")).all()
+    return sorted(lectures, key=lambda label: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", label)])
 
 
 def retrieve(session: Session, question: str, lecture: str | None = None, top_k: int = TOP_K) -> list[RetrievedChunk]:
