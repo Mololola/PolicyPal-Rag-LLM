@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app import tasks
 from app.tasks import NewTask, Task
+from rag.config import DOCUMENTS
 from rag.retriever import retrieve
 
 
@@ -31,10 +32,10 @@ def make_tools(session: Session) -> list[BaseTool]:
     """
     created: dict[str, Task] = {}
 
-    @tool(args_schema=SearchInput, response_format="content_and_artifact")
+    @tool(args_schema=SearchInput, response_format="content_and_artifact",
+          description=f"Search {DOCUMENTS}. Returns the most relevant passages, each with its lecture and slide "
+                      "number. Returns an empty list when the documents do not cover the question.")
     def search_lectures(question: str, lecture: str | None = None) -> tuple[str, list[Passage]]:
-        """Search the ELEC473 lecture slides. Returns the most relevant slide passages, each with its lecture and
-        slide number. Returns an empty list when the slides do not cover the question."""
         # Small models fill optional arguments with "" instead of leaving them out; "" would match no lecture.
         passages = [Passage(lecture=c.lecture, title=c.title, slide=c.page, content=c.content)
                     for c in retrieve(session, question, lecture or None)]

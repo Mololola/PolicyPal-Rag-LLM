@@ -1,3 +1,5 @@
+import os
+
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, SystemMessage
 from langchain_core.tools import BaseTool
@@ -5,10 +7,10 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
-from rag.config import REFUSAL_MESSAGE
-from rag.generator import load_prompt
+from rag.generator import system_prompt
 
-AGENT_PROMPT_VERSION = "v2"
+# Overridable so prompt versions can be compared without editing code.
+AGENT_PROMPT_VERSION = os.getenv("AGENT_PROMPT_VERSION", "v3")
 # Model calls per request: enough for search, act and answer with retries, and a cap on cost if the model loops.
 MAX_STEPS = 6
 
@@ -18,7 +20,7 @@ def model_calls(state: MessagesState) -> int:
 
 
 def build_graph(llm: BaseChatModel, tools: list[BaseTool]) -> CompiledStateGraph:
-    system = SystemMessage(load_prompt("agent_system", AGENT_PROMPT_VERSION).replace("{refusal_message}", REFUSAL_MESSAGE))
+    system = SystemMessage(system_prompt("agent_system", AGENT_PROMPT_VERSION))
     model = llm.bind_tools(tools)
 
     def call_model(state: MessagesState) -> dict:

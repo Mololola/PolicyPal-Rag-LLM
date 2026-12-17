@@ -128,3 +128,7 @@ Skipped by the owner to keep the project free (see `docs/decisions.md`). The str
 | P8-4 Sprint log | This file |
 
 Still open: P4-6 (evals in CI) needs an API key stored as a GitHub secret, so it waits for the switch to Claude.
+
+### Reuse settings (2026-12-17)
+
+Assistant role, documents, subject, refusal sentence and example questions moved to `.env` (prompt v3). Agent tool selection with v3: **8/8** (v2: 7/8); answer prompt unchanged in effect (byte-identical to v2 with the defaults). Lesson recorded in `docs/decisions.md`: a generic rewording of two rules broke injection case I05 and two agent cases on the local models.

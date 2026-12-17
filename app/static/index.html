@@ -47,7 +47,7 @@
 <body>
 <header>
   <h1>PolicyPal</h1>
-  <p>Answers from your documents only, with the page each claim comes from.</p>
+  <p id="subtitle">Answers from your documents only, with the page each claim comes from.</p>
   <div class="modes" role="group" aria-label="Mode">
     <button type="button" data-mode="ask" aria-pressed="true" title="Answer questions from the documents">Ask the documents</button>
     <button type="button" data-mode="agent" aria-pressed="false" title="Also lists and adds study tasks; slower">Assistant + tasks</button>
@@ -73,9 +73,10 @@
 </footer>
 
 <script>
+// Ask examples come from the server's settings (EXAMPLE_QUESTIONS); the off-topic one shows a refusal.
 const EXAMPLES = {
-  ask: ["What is metastability?", "What is the difference between a Moore and a Mealy machine?", "What is the capital of France?"],
-  agent: ["What tasks do I have?", "How does a quadrature encoder detect direction? Add a task to build one in Verilog."],
+  ask: ["What is the capital of France?"],
+  agent: ["What tasks do I have?", "Add a task to review this week's material."],
 };
 const HINTS = {
   ask: "Each message is answered on its own; the assistant does not remember earlier messages.",
@@ -181,6 +182,11 @@ input.onkeydown = event => {
 };
 input.oninput = () => { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; };
 setMode("ask");
+fetch("/chat-settings").then(r => r.json()).then(settings => {
+  document.getElementById("subtitle").textContent = `Answers from ${settings.documents} only, with the page each claim comes from.`;
+  EXAMPLES.ask = [...settings.examples, ...EXAMPLES.ask];
+  setMode(mode);
+});
 </script>
 </body>
 </html>

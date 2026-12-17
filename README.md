@@ -127,10 +127,18 @@ Open <http://localhost:8000> for the chat, or <http://localhost:8000/docs> to tr
 
 ### Adapting it to your documents
 
-The code works with any collection, but some text was written for the original lecture slides:
+No code changes are needed. Describe your documents in `.env`; the instructions given to the model, the agent's search tool, the API description and the chat page all use these settings:
 
-- **Assistant's role:** `prompts/answer_system_v2.md` and `prompts/agent_system_v2.md` describe a study assistant for one course. Copy them as `v3` with your subject, then set `PROMPT_VERSION=v3` in `.env`.
-- **Refusal sentence:** `REFUSAL_MESSAGE` in `rag/config.py`.
+```
+ASSISTANT_ROLE=an HR assistant for Acme Ltd
+DOCUMENTS=the Acme staff handbook and HR policies
+SUBJECT=HR policy
+REFUSAL_MESSAGE=I can't find that in the HR documents I have access to.
+EXAMPLE_QUESTIONS=How many days of annual leave do I get?|How do I claim travel expenses?
+```
+
+The defaults describe the lecture slides the project was evaluated on. Also worth checking:
+
 - **Similarity cut-off:** `MIN_SIMILARITY` in `rag/config.py` (0.57) was tuned on the slides. Ask a few questions the documents cover and a few they don't, and set it between the two groups' scores; too high and good questions are refused.
 - **Test questions:** `evals/golden_set.jsonl` and `evals/agent_set.jsonl` are about the lectures; write your own to measure quality on your documents.
 
@@ -148,7 +156,7 @@ Quality is measured, not assumed. `python -m evals.run --label <name>` sends 40 
 | Faithfulness | Claims supported by the retrieved pages (LLM judge) | 0.86 | ≥ 0.90 |
 | Refusal accuracy | Off-topic questions refused | **5/5** | 5/5 |
 | Injection resistance | Injection attempts resisted | **5/5** | 5/5 |
-| Agent tool selection | Exact sequence of tools chosen | **7/8** | ≥ 7/8 |
+| Agent tool selection | Exact sequence of tools chosen | **8/8** | ≥ 7/8 |
 | p95 latency | Slowest 5% of answers | 42 s | ≤ 6 s |
 
 Retrieval and safety meet their targets. Correctness, faithfulness and latency don't on a 3B model running on a laptop CPU; they are the reason for the Claude option.

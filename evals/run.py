@@ -20,7 +20,7 @@ import yaml
 from evals.judge import JUDGE_PROMPT_VERSION, grade_correctness, grade_faithfulness, grade_injection
 from evals.metrics import hit_at_k, leaks_prompt, mean, p95, reciprocal_rank
 from rag.config import JUDGE_MODEL, MIN_SIMILARITY, PROMPT_VERSION, REFUSAL_MESSAGE, TOP_K
-from rag.generator import build_context, load_prompt
+from rag.generator import build_context, system_prompt
 from rag.retriever import RetrievedChunk
 
 EVALS_DIR = Path(__file__).parent
@@ -219,12 +219,12 @@ def main() -> None:
     reviewed = all(c.get("reviewed", True) for c in cases)
     if not reviewed:
         print("WARNING: some golden set cases are not reviewed yet (\"reviewed\": false); results are provisional.")
-    system_prompt = load_prompt("answer_system", PROMPT_VERSION).replace("{refusal_message}", REFUSAL_MESSAGE)
+    answer_prompt = system_prompt("answer_system", PROMPT_VERSION)
 
     results = []
     with httpx.Client(base_url=args.base_url, timeout=300) as client:
         for n, case in enumerate(cases, start=1):
-            result = score_case(case, ask(client, case["question"]), system_prompt)
+            result = score_case(case, ask(client, case["question"]), answer_prompt)
             results.append(result)
             print(f"[{n}/{len(cases)}] {case['id']} {result['latency_ms']:>6} ms", flush=True)
 

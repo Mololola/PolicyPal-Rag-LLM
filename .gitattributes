@@ -1,0 +1,5 @@
+# Store text files with LF line endings on every OS; stops "LF will be replaced by CRLF" warnings on Windows.
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.pdf binary

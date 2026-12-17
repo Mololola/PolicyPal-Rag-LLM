@@ -44,5 +44,16 @@ MAX_OUTPUT_TOKENS = 600
 # Only sent to Ollama: current Claude models reject non-default temperature with HTTP 400.
 TEMPERATURE = 0
 # Overridable so two prompt versions can be evaluated side by side without editing code.
-PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v2")
-REFUSAL_MESSAGE = "I can't find that in the lecture slides I have access to."
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "v3")
+
+# What the assistant is and what it answers from. Set these in .env to reuse it for another document collection;
+# the defaults describe the collection it was built and evaluated on.
+ASSISTANT_ROLE = os.getenv("ASSISTANT_ROLE", "a study assistant for the ELEC473 Digital Systems Design course")
+DOCUMENTS = os.getenv("DOCUMENTS", "the ELEC473 lecture slides")
+# One or two words naming the topic, used as in "a course question" or "about the course".
+SUBJECT = os.getenv("SUBJECT", "course")
+REFUSAL_MESSAGE = os.getenv("REFUSAL_MESSAGE", "I can't find that in the lecture slides I have access to.")
+# Shown as clickable examples on the chat page, separated by "|".
+EXAMPLE_QUESTIONS = os.getenv(
+    "EXAMPLE_QUESTIONS", "What is metastability?|What is the difference between a Moore and a Mealy machine?"
+).split("|")

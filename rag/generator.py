@@ -8,7 +8,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
 from rag.chunker import count_tokens
-from rag.config import ANSWER_MODEL, EMBEDDING_MODEL, PROMPT_VERSION, REFUSAL_MESSAGE
+from rag.config import (ANSWER_MODEL, ASSISTANT_ROLE, DOCUMENTS, EMBEDDING_MODEL, PROMPT_VERSION, REFUSAL_MESSAGE,
+                        SUBJECT)
 from rag.llm import cost_usd
 from rag.retriever import RetrievedChunk
 
@@ -45,6 +46,16 @@ def load_prompt(name: str, version: str) -> str:
     return (PROMPTS_DIR / f"{name}_{version}.md").read_text(encoding="utf-8")
 
 
+def system_prompt(name: str, version: str) -> str:
+    """A system prompt with the configured role, documents and refusal sentence filled in."""
+    # str.replace, not str.format: prompts may contain literal braces.
+    prompt = load_prompt(name, version)
+    for field, value in {"assistant_role": ASSISTANT_ROLE, "documents": DOCUMENTS, "subject": SUBJECT,
+                         "refusal_message": REFUSAL_MESSAGE}.items():
+        prompt = prompt.replace("{" + field + "}", value)
+    return prompt
+
+
 def build_context(chunks: list[RetrievedChunk]) -> str:
     return "\n\n".join(
         f'[{number}] (Lecture {c.lecture} "{c.title}", slide {c.page})\n{c.content}'
@@ -76,7 +87,7 @@ def generate_answer(question: str, chunks: list[RetrievedChunk], llm: BaseChatMo
     if not chunks:
         return answer  # out of scope: no model call, no generation cost
 
-    system = load_prompt("answer_system", PROMPT_VERSION).replace("{refusal_message}", REFUSAL_MESSAGE)
+    system = system_prompt("answer_system", PROMPT_VERSION)
     user = f"Context passages:\n\n{build_context(chunks)}\n\nQuestion: {question}"
     reply = llm.invoke([SystemMessage(system), HumanMessage(user)])
 
