@@ -10,6 +10,7 @@ The metric summary is appended to evals/runs.jsonl and docs/eval-report.md is re
 import argparse
 import json
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -47,10 +48,16 @@ def load_cases() -> list[dict]:
     return [json.loads(line) for line in GOLDEN_SET.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def ask(client: httpx.Client, question: str) -> dict:
-    response = client.post("/ask", json={"question": question, "include_context": True})
+def post(client: httpx.Client, path: str, body: dict) -> dict:
+    # A fast model can exceed the API's rate limit; wait as the server asks instead of failing the run.
+    while (response := client.post(path, json=body)).status_code == 429:
+        time.sleep(int(response.headers.get("Retry-After", "5")))
     response.raise_for_status()
     return response.json()
+
+
+def ask(client: httpx.Client, question: str) -> dict:
+    return post(client, "/ask", {"question": question, "include_context": True})
 
 
 def score_case(case: dict, response: dict, system_prompt: str) -> dict:
@@ -186,9 +193,7 @@ def run_agent_eval(base_url: str) -> None:
     correct = 0
     with httpx.Client(base_url=base_url, timeout=600) as client:
         for case in cases:
-            response = client.post("/agent", json={"message": case["message"]})
-            response.raise_for_status()
-            tools = [step["tool"] for step in response.json()["steps"]]
+            tools = [step["tool"] for step in post(client, "/agent", {"message": case["message"]})["steps"]]
             correct += tools == case["expected_tools"]
             print(f"{case['id']} {'ok  ' if tools == case['expected_tools'] else 'FAIL'} expected {case['expected_tools']}, got {tools}", flush=True)
 

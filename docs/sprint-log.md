@@ -102,3 +102,29 @@ Agent tool-selection accuracy (`evals/agent_set.jsonl`, exact sequence match):
 | qwen2.5:7b | v2 | **7/8** | G08 ("What is an SDC file used for? Do not add anything to my task list.") refused without searching |
 
 The first live run on 3b also showed two tool bugs, now fixed and tested: it passed `lecture=""` (no results) and repeated `create_task` in one turn (task added twice). The agent uses its own model setting (`AGENT_MODEL`): qwen2.5:7b locally, Haiku 5.5 after the switch. Eval runs add the tasks they ask for to the local task list.
+
+### Phase 6: Guardrails and security (2026-12-17)
+
+| Task | DONE WHEN | Status |
+|---|---|---|
+| P6-1 Input checks | Tests cover each rule; 21st request in a minute returns 429 | Done: questions over 1,000 characters return 400, control characters stripped, 20 requests/min per IP on `/ask` and `/agent` (429 with `Retry-After`). `tests/test_guardrails.py` |
+| P6-2 Output checks | Fake answer without citations returns the refusal | Done: answers with no valid citation become the refusal message, `guardrail: "no_citation"` in the response and the log |
+| P6-3 PII-safe logging | `john@example.com` becomes `[EMAIL]` in the log | Done: one JSON line per request (`rag/telemetry.py`) with the masked question and answer length, never the answer or passages |
+| P6-4 Threat model | README section names the task for each control | Done: "AI security" in the README, including what is not covered |
+
+Full eval with guardrails on (`guardrails` run): scores unchanged within noise (correctness 0.68, faithfulness 0.86, injection 5/5, refusals 5/5). The no-citation guardrail fired twice and turned one correct-but-uncited answer (A04) into a refusal: the price of not showing unverifiable answers.
+
+### Phase 7: Deploy on AWS — skipped
+
+Skipped by the owner to keep the project free (see `docs/decisions.md`). The structured request log from P7-3 exists locally; CloudWatch metrics, dashboard, alarm and the staging run do not.
+
+### Phase 8: Documentation (2026-12-17)
+
+| Task | Status |
+|---|---|
+| P8-1 README | Done: use cases, architecture, stack, free and paid setup, evaluation, AI security, roadmap |
+| P8-2 One-pager | Done: `docs/one-pager.md` |
+| P8-3 Demo video | Owner to record |
+| P8-4 Sprint log | This file |
+
+Still open: P4-6 (evals in CI) needs an API key stored as a GitHub secret, so it waits for the switch to Claude.

@@ -36,6 +36,8 @@ class Answer(BaseModel):
     input_tokens: int
     output_tokens: int
     cost_usd: float
+    # Set when an output guardrail changed the answer, e.g. "no_citation".
+    guardrail: str | None = None
 
 
 @cache
@@ -86,6 +88,11 @@ def generate_answer(question: str, chunks: list[RetrievedChunk], llm: BaseChatMo
     text = reply.text.strip()
     if REFUSAL_MESSAGE in text:
         return answer
-    answer.answer, answer.citations = resolve_citations(text, chunks)
-    answer.refused = False
+    text, citations = resolve_citations(text, chunks)
+    # An answer that cites nothing cannot be checked against the documents, so it is not shown.
+    if not citations:
+        log.warning("guardrail=no_citation: answer replaced with the refusal message")
+        answer.guardrail = "no_citation"
+        return answer
+    answer.answer, answer.citations, answer.refused = text, citations, False
     return answer
