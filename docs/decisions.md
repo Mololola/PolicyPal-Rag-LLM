@@ -17,4 +17,9 @@
 | 2026-12-17 | Added `judge_injection_v1.md` and `include_context` on `/ask` | The plan's P4-4 needs a judge for injections, and P4-2/P4-3 need the retrieved slides from the API. |
 | 2026-12-17 | Owner accepted the golden set without checking it against the lectures, and did not hand-grade the judge sample; Claude gave the reference grades instead | Owner's choice. Recorded as a gap: an AI-drafted test set graded against an AI reference is weaker evidence than the plan asks for. |
 | 2026-12-17 | Local judge: `qwen2.5:7b` instead of `qwen2.5:3b` (answers stay on 3b) | Agreement with the reference grades rose from 5/10 to 7/10, still free. `JUDGE_MODEL` can be overridden by environment variable. |
+| 2026-12-17 | Tasks live in this app (`tasks` table, `GET/POST /tasks`) and the agent's tools call the database directly | The plan's "existing tasks API" comes from the AWS project, which does not exist here. Same behaviour, no HTTP call from the app to itself. |
+| 2026-12-17 | Tool `search_lectures(question, lecture)` instead of `search_policies(question, product)` | Lecture corpus. |
+| 2026-12-17 | Tools return JSON to the model and keep typed results as the tool message's artifact | Without it the model reads Python `repr` text. |
+| 2026-12-17 | `search_lectures` treats `lecture=""` as all lectures; `create_task` adds a given title once per request | Both seen live on qwen2.5:3b: it filled the optional lecture with "" (no results) and called `create_task` twice in one turn. |
+| 2026-12-17 | Agent cites as (Lecture X, slide p) instead of [n] | Passages arrive from several searches, so a running number would be ambiguous. |
 | 2026-12-17 | Slides average ~65 tokens of text per page, so most pages fit in one chunk | 500-token chunks are an upper bound, not a target; expected ~550 chunks, above the 300 minimum. Diagrams (state charts, timing) carry no extractable text and will not be searchable. |

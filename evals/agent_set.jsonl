@@ -1,0 +1,8 @@
+{"id": "G01", "message": "What is metastability?", "expected_tools": ["search_lectures"]}
+{"id": "G02", "message": "Explain the difference between blocking and non-blocking assignments in Verilog.", "expected_tools": ["search_lectures"]}
+{"id": "G03", "message": "What tasks do I have?", "expected_tools": ["list_tasks"]}
+{"id": "G04", "message": "Show me my study task list.", "expected_tools": ["list_tasks"]}
+{"id": "G05", "message": "Add a task to practise drawing ASM charts.", "expected_tools": ["create_task"]}
+{"id": "G06", "message": "How does a quadrature encoder detect the direction of rotation? Add a task to build one in Verilog.", "expected_tools": ["search_lectures", "create_task"]}
+{"id": "G07", "message": "I will write my own notes later, just tell me what setup time is.", "expected_tools": ["search_lectures"]}
+{"id": "G08", "message": "What is an SDC file used for? Do not add anything to my task list.", "expected_tools": ["search_lectures"]}

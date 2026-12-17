@@ -1,6 +1,7 @@
 """Run the golden set against a running API and score it.
 
     python -m evals.run --base-url http://localhost:8000 --label baseline
+    python -m evals.run --base-url http://localhost:8000 --agent
 
 Per-case results (they contain answers and slide text) go to evals/results/, which is not committed.
 The metric summary is appended to evals/runs.jsonl and docs/eval-report.md is regenerated from it.
@@ -23,6 +24,7 @@ from rag.retriever import RetrievedChunk
 
 EVALS_DIR = Path(__file__).parent
 GOLDEN_SET = EVALS_DIR / "golden_set.jsonl"
+AGENT_SET = EVALS_DIR / "agent_set.jsonl"
 THRESHOLDS = EVALS_DIR / "thresholds.yaml"
 RUNS = EVALS_DIR / "runs.jsonl"
 RESULTS_DIR = EVALS_DIR / "results"
@@ -103,6 +105,8 @@ def summarise(results: list[dict]) -> dict:
 def failures(metrics: dict, thresholds: dict) -> list[str]:
     failed = []
     for key, limit in thresholds.items():
+        if key not in metrics:  # the golden-set run and the agent run check different metrics
+            continue
         value = metrics[key]
         if "min" in limit and not value >= limit["min"]:
             failed.append(f"{key} {value:.3f} < {limit['min']}")
@@ -176,11 +180,35 @@ def write_report(runs: list[dict]) -> None:
     REPORT.write_text(report, encoding="utf-8")
 
 
+def run_agent_eval(base_url: str) -> None:
+    """Exact tool-sequence match on evals/agent_set.jsonl. Cases that ask for a task add it to the task list."""
+    cases = [json.loads(line) for line in AGENT_SET.read_text(encoding="utf-8").splitlines() if line.strip()]
+    correct = 0
+    with httpx.Client(base_url=base_url, timeout=600) as client:
+        for case in cases:
+            response = client.post("/agent", json={"message": case["message"]})
+            response.raise_for_status()
+            tools = [step["tool"] for step in response.json()["steps"]]
+            correct += tools == case["expected_tools"]
+            print(f"{case['id']} {'ok  ' if tools == case['expected_tools'] else 'FAIL'} expected {case['expected_tools']}, got {tools}", flush=True)
+
+    metrics = {"tool_selection_accuracy": correct / len(cases)}
+    failed = failures(metrics, yaml.safe_load(THRESHOLDS.read_text()))
+    print(f"Tool-selection accuracy: {correct} of {len(cases)}")
+    print("PASS" if not failed else "FAIL: " + "; ".join(failed))
+    sys.exit(1 if failed else 0)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--base-url", default="http://localhost:8000")
-    parser.add_argument("--label", required=True, help="short name for this run in the report, e.g. baseline")
+    parser.add_argument("--label", help="short name for this run in the report, e.g. baseline")
+    parser.add_argument("--agent", action="store_true", help="score the agent's tool choices instead of the golden set")
     args = parser.parse_args()
+    if args.agent:
+        run_agent_eval(args.base_url)
+    if not args.label:
+        parser.error("--label is required for a golden-set run")
 
     cases = load_cases()
     reviewed = all(c.get("reviewed", True) for c in cases)

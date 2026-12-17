@@ -16,10 +16,12 @@ EMBEDDING_DIM = 768
 
 _MODELS = {
     # The 3b model agreed with reference grades on 5 of 10 answers, the 7b on 7 of 10 (docs/eval-report.md).
-    "ollama": {"answer": "qwen2.5:3b", "judge": "qwen2.5:7b"},
-    "anthropic": {"answer": "claude-haiku-5-5", "judge": "claude-haiku-5-5"},
+    # The agent needs the 7b to pick tools reliably (3b: 5 of 8 agent cases, docs/sprint-log.md).
+    "ollama": {"answer": "qwen2.5:3b", "judge": "qwen2.5:7b", "agent": "qwen2.5:7b"},
+    "anthropic": {"answer": "claude-haiku-5-5", "judge": "claude-haiku-5-5", "agent": "claude-haiku-5-5"},
 }
 ANSWER_MODEL = _MODELS[LLM_PROVIDER]["answer"]
+AGENT_MODEL = _MODELS[LLM_PROVIDER]["agent"]
 # Overridable so a judge can be compared or upgraded without changing the answer model.
 JUDGE_MODEL = os.getenv("JUDGE_MODEL", _MODELS[LLM_PROVIDER]["judge"])
 

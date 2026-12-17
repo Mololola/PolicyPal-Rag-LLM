@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolicyPal</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --text: #1d2430; --muted: #667085; --line: #e3e6eb;
+    --accent: #2f5bd3; --accent-soft: #e9efff; --user: #2f5bd3; --warn: #b54708;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
+         height: 100vh; display: flex; flex-direction: column; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; flex: 1; min-width: 200px; }
+  .modes { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .modes button { border: 0; background: none; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .modes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  main { flex: 1; overflow-y: auto; padding: 24px 16px; }
+  .thread { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .msg { padding: 12px 16px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: var(--user); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.bot.refused { border-color: #f5d0a9; }
+  .msg.error { align-self: flex-start; background: #fef3f2; border: 1px solid #fecdca; color: #b42318; }
+  .meta { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); white-space: normal; }
+  .meta b { color: var(--text); font-weight: 600; }
+  .meta ul { margin: 4px 0 0; padding-left: 18px; }
+  .meta code { font-size: 12px; background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+  .empty { text-align: center; color: var(--muted); margin-top: 8vh; }
+  .empty h2 { color: var(--text); font-size: 20px; margin-bottom: 6px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .examples button { border: 1px solid var(--line); background: var(--panel); border-radius: 18px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; color: var(--text); }
+  .examples button:hover { border-color: var(--accent); color: var(--accent); }
+  .typing { align-self: flex-start; color: var(--muted); font-size: 13px; padding: 4px 4px; }
+  footer { background: var(--panel); border-top: 1px solid var(--line); padding: 12px 16px; }
+  form { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+  textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; min-height: 44px; max-height: 160px; }
+  textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  form button { border: 0; background: var(--accent); color: #fff; border-radius: 10px; padding: 0 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  form button:disabled { opacity: .5; cursor: default; }
+  .hint { max-width: 760px; margin: 6px auto 0; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>PolicyPal</h1>
+  <p>Answers from your documents only, with the page each claim comes from.</p>
+  <div class="modes" role="group" aria-label="Mode">
+    <button type="button" data-mode="ask" aria-pressed="true" title="Answer questions from the documents">Ask the documents</button>
+    <button type="button" data-mode="agent" aria-pressed="false" title="Also lists and adds study tasks; slower">Assistant + tasks</button>
+  </div>
+</header>
+
+<main>
+  <div class="thread" id="thread">
+    <div class="empty" id="empty">
+      <h2>Ask a question about the documents</h2>
+      <div>Every answer cites its source. Questions the documents don't cover are refused.</div>
+      <div class="examples" id="examples"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <form id="form">
+    <textarea id="input" rows="1" placeholder="Type a question…" required></textarea>
+    <button id="send" type="submit">Send</button>
+  </form>
+  <div class="hint" id="hint"></div>
+</footer>
+
+<script>
+const EXAMPLES = {
+  ask: ["What is metastability?", "What is the difference between a Moore and a Mealy machine?", "What is the capital of France?"],
+  agent: ["What tasks do I have?", "How does a quadrature encoder detect direction? Add a task to build one in Verilog."],
+};
+const HINTS = {
+  ask: "Each message is answered on its own; the assistant does not remember earlier messages.",
+  agent: "The assistant can search the documents, list your tasks and add tasks. It is slower than Ask.",
+};
+
+const thread = document.getElementById("thread");
+const form = document.getElementById("form");
+const input = document.getElementById("input");
+const send = document.getElementById("send");
+let mode = "ask";
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;  // textContent, never innerHTML: answers may contain document text
+  return node;
+}
+
+function setMode(next) {
+  mode = next;
+  document.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+  document.getElementById("hint").textContent = HINTS[mode];
+  const examples = document.getElementById("examples");
+  examples.replaceChildren(...EXAMPLES[mode].map(q => {
+    const b = el("button", "", q);
+    b.type = "button";
+    b.onclick = () => submit(q);
+    return b;
+  }));
+}
+
+function addMessage(className, text) {
+  document.getElementById("empty")?.remove();
+  const node = el("div", "msg " + className, text);
+  thread.append(node);
+  node.scrollIntoView({ behavior: "smooth", block: "end" });
+  return node;
+}
+
+function sourcesFor(citations) {
+  const meta = el("div", "meta");
+  meta.append(el("b", "", "Sources"));
+  const list = el("ul");
+  for (const c of citations) {
+    list.append(el("li", "", `[${c.passage}] ${c.file_name}, page ${c.page}`));
+  }
+  meta.append(list);
+  return meta;
+}
+
+function stepsFor(steps) {
+  const meta = el("div", "meta");
+  meta.append(el("b", "", "Steps"));
+  const list = el("ul");
+  for (const s of steps) {
+    const item = el("li");
+    item.append(el("code", "", s.tool), " " + JSON.stringify(s.args));
+    list.append(item);
+  }
+  meta.append(list);
+  return meta;
+}
+
+async function submit(text) {
+  text = text.trim();
+  if (!text || send.disabled) return;
+  addMessage("user", text);
+  input.value = "";
+  send.disabled = true;
+  const typing = el("div", "typing", "Thinking… a local model can take a minute.");
+  thread.append(typing);
+  typing.scrollIntoView({ block: "end" });
+
+  try {
+    const url = mode === "ask" ? "/ask" : "/agent";
+    const body = mode === "ask" ? { question: text } : { message: text };
+    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    // A server crash returns plain text, not JSON.
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(typeof data.detail === "string" ? data.detail
+        : `the server returned error ${response.status}. Check that the database and Ollama are running.`);
+    }
+
+    const reply = addMessage("bot" + (data.refused ? " refused" : ""), data.answer);
+    if (data.citations?.length) reply.append(sourcesFor(data.citations));
+    if (data.steps?.length) reply.append(stepsFor(data.steps));
+    if (data.latency_ms) reply.append(el("div", "meta", `${(data.latency_ms / 1000).toFixed(1)} s · ${data.model}`));
+  } catch (error) {
+    addMessage("error", "Something went wrong: " + error.message);
+  } finally {
+    typing.remove();
+    send.disabled = false;
+    input.focus();
+  }
+}
+
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+form.onsubmit = event => { event.preventDefault(); submit(input.value); };
+input.onkeydown = event => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submit(input.value); }
+};
+input.oninput = () => { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; };
+setMode("ask");
+</script>
+</body>
+</html>
