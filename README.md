@@ -63,7 +63,7 @@ flowchart LR
 | Vector search | PostgreSQL 16 with pgvector (HNSW index, cosine distance), SQLAlchemy |
 | Documents | pypdf for text extraction, tiktoken for token counting |
 | Evaluation | Custom suite: hit@5, MRR@5, LLM-as-judge correctness and faithfulness, refusal and injection checks, p95 latency, cost |
-| Quality | pytest (33 tests), GitHub Actions with a pgvector service container |
+| Quality | pytest (46 tests), GitHub Actions with a pgvector service container |
 | Infrastructure | Docker Compose |
 
 ## Setup
