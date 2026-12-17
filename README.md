@@ -1,6 +1,6 @@
 # PolicyPal: answers from your own documents, with sources
 
-[![tests](https://github.com/Mololola/PolivyPal-Rag-LLM/actions/workflows/tests.yml/badge.svg)](https://github.com/Mololola/PolivyPal-Rag-LLM/actions/workflows/tests.yml)
+[![tests](https://github.com/Mololola/PolicyPal-Rag-LLM/actions/workflows/tests.yml/badge.svg)](https://github.com/Mololola/PolicyPal-Rag-LLM/actions/workflows/tests.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
@@ -71,8 +71,8 @@ flowchart LR
 You need **Python 3.12**, **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** and **[Ollama](https://ollama.com/download)**. Ollama is needed in both setups because the embeddings always run locally. Commands are for PowerShell on Windows; on macOS or Linux use `source .venv/bin/activate` and `cp` instead of `copy`.
 
 ```powershell
-git clone https://github.com/Mololola/PolivyPal-Rag-LLM.git
-cd PolivyPal-Rag-LLM
+git clone https://github.com/Mololola/PolicyPal-Rag-LLM.git
+cd PolicyPal-Rag-LLM
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
